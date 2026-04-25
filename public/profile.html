@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ملفي الشخصي — راوي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="container page">
+    <h1>ملفي الشخصي</h1>
+    <div id="content"></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await app.renderHeader();
+      const me = await app.requireAuth();
+      if (!me) return;
+      const content = document.getElementById("content");
+      content.innerHTML = `
+        <div class="card">
+          <div class="row" style="align-items: flex-start;">
+            <div class="avatar" style="width: 80px; height: 80px; font-size: 2rem;">${me.username[0].toUpperCase()}</div>
+            <div style="flex:1;">
+              <h2 style="margin: 0 0 0.3rem;">${app.esc(me.username)}</h2>
+              <p class="text-muted" style="margin: 0;">${app.esc(me.email)}</p>
+              <p style="margin-top: 0.6rem;">${app.esc(me.bio || "لا يوجد وصف بعد.")}</p>
+            </div>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--line); margin: 1.5rem 0;" />
+          <h3>تعديل البيانات</h3>
+          <form id="f">
+            <div class="field"><label>اسم المستخدم</label><input class="input" name="username" value="${app.esc(me.username)}" required minlength="3" /></div>
+            <div class="field"><label>السيرة الذاتية</label><textarea class="textarea" name="bio">${app.esc(me.bio || "")}</textarea></div>
+            <button type="submit" class="btn">حفظ التغييرات</button>
+          </form>
+          <div id="msg" class="mt-2"></div>
+        </div>
+
+        <div class="card mt-3">
+          <h3>الإعدادات</h3>
+          <div class="row gap-sm">
+            <button id="themeBtn" class="btn secondary">🌗 تبديل الوضع الليلي/النهاري</button>
+            <button id="apiBtn" class="btn secondary">⚙️ تعيين عنوان السيرفر (للنشر على GitHub Pages)</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("f").onsubmit = async (e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.target).entries());
+        const msg = document.getElementById("msg");
+        try {
+          const u = await api.patch("/api/auth/profile", body);
+          app.setUser(u);
+          msg.innerHTML = '<div class="alert success">تم الحفظ بنجاح</div>';
+        } catch (err) {
+          msg.innerHTML = `<div class="alert error">${app.esc(err.message)}</div>`;
+        }
+      };
+
+      document.getElementById("themeBtn").onclick = () => {
+        const cur = localStorage.getItem("roayti_theme") || "light";
+        const next = cur === "light" ? "dark" : "light";
+        localStorage.setItem("roayti_theme", next);
+        document.documentElement.setAttribute("data-theme", next);
+      };
+
+      document.getElementById("apiBtn").onclick = () => {
+        const cur = localStorage.getItem("roayti_api_base") || "";
+        const v = prompt("أدخل عنوان السيرفر (مثلاً: https://your-app.onrender.com)\nاتركه فارغاً للعودة إلى نفس الموقع:", cur);
+        if (v === null) return;
+        if (v.trim()) localStorage.setItem("roayti_api_base", v.trim());
+        else localStorage.removeItem("roayti_api_base");
+        app.toast("تم — أعد تحميل الصفحة", "success");
+        setTimeout(() => location.reload(), 800);
+      };
+    })();
+  </script>
+</body>
+</html>

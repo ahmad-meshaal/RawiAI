@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: roayti
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+    disk:
+      name: roayti-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

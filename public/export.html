@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تصدير الرواية — راوي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .doc { background: var(--paper); padding: 3rem; max-width: 800px; margin: 1rem auto; box-shadow: var(--shadow-lg); border-radius: var(--radius); font-family: var(--font-serif); line-height: 2; }
+    .doc h1 { text-align: center; font-size: 2.6rem; margin: 2rem 0; }
+    .doc h2 { text-align: center; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+    .doc .author { text-align: center; color: var(--muted); }
+    @media print {
+      .doc { box-shadow: none; padding: 0; max-width: none; margin: 0; }
+      .toolbar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container toolbar mt-2">
+    <a href="javascript:history.back()" class="btn secondary sm">← العودة</a>
+    <button class="btn sm" onclick="window.print()">🖨 طباعة / حفظ كـ PDF</button>
+  </div>
+  <div id="content"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      const id = Number(app.qp("id"));
+      const content = document.getElementById("content");
+      if (!id) { content.innerHTML = '<div class="alert error">رواية غير محددة</div>'; return; }
+      try {
+        const novel = await api.get("/api/novels/" + id);
+        const chapters = await api.get(`/api/novels/${id}/chapters`);
+        content.innerHTML = `
+          <article class="doc">
+            <h1>${app.esc(novel.title)}</h1>
+            <p class="author">${novel.author ? "بقلم: " + app.esc(novel.author.username) : ""}</p>
+            ${novel.synopsis ? `<p style="text-align: center; color: var(--muted); font-style: italic;">${app.esc(novel.synopsis)}</p>` : ""}
+            ${chapters.map(c => `
+              <h2>${app.esc(c.title)}</h2>
+              <div style="white-space: pre-wrap;">${app.esc(c.content || "")}</div>
+            `).join("")}
+          </article>
+        `;
+      } catch (err) {
+        content.innerHTML = `<div class="alert error container">${app.esc(err.message)}</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>
